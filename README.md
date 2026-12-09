@@ -136,7 +136,7 @@ kubectl run curl-pod -n default --image=curlimages/curl --command -- sleep 3600
 kubectl exec -it curl-pod -n default -- curl -v http://backend.devops-app.svc.cluster.local:5000/health
 # Expected: Connection failure (HTTP/0.9 error) due to strict mTLS enforcement blocking unauthenticated traffic.
 ```
-```
+
 ## 📌 Week 3 Release Notes: Kong API Gateway & CI Pipeline
 - **API Gateway:** Installed Kong API Gateway to manage and secure external traffic to the frontend service.
 - **Security Plugins:** Implemented API Key Authentication and Rate Limiting (5 requests/minute) to protect the application from unauthorized access and abuse.
