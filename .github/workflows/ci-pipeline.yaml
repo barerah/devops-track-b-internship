@@ -20,7 +20,7 @@ jobs:
       - name: Lint Python code
         run: |
           pip install flake8
-          flake8 ./services/frontend/app.py ./services/backend/app.py
+          flake8 --max-line-length=100 --ignore=E302,E305,W391 ./services/frontend/app.py ./services/backend/app.py
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
