@@ -1,5 +1,1 @@
-replicaCount: 1
-image:
-  repository: invalid-image-that-does-not-exist
-  pullPolicy: IfNotPresent
-  tag: "latest"
+this is: [not: valid: yaml: syntax:
