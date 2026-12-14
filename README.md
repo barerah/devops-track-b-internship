@@ -393,3 +393,14 @@ The following screenshots verify the successful deployment of the ArgoCD GitOps 
 **UI Verification:**
 ![ArgoCD UI Proof](screenshots/argocd-ui-proof.png)
 *Figure 2: ArgoCD Web UI showing the `track-b-app` successfully connected to the GitHub repository and tracking the `devops-app` namespace.*
+
+### 24. CI-to-CD Automation (Closed Loop)
+
+The Week 3 CI pipeline now closes the GitOps loop. After building and pushing the images, the workflow:
+
+1. Rewrites `helm/microservices/values.yaml` so the `frontend` and `backend` image repositories point to Docker Hub and the tag is set to the current Git SHA.
+2. Commits that change back to `main` with a `[skip ci]` marker (prevents an infinite build loop).
+3. ArgoCD detects the new commit and reconciles the cluster to the new image, verified by the running pod's image tag.
+
+**Production note:** the tag update uses a literal `sed` match for demonstration. A production pipeline would use `yq` or Argo CD Image Updater to update the tag dynamically on every run.
+
