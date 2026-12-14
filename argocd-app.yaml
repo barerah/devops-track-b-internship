@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: track-b-app
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/barerah/devops-track-b-internship.git
+    targetRevision: HEAD
+    path: helm/microservices
+    helm:
+      releaseName: track-b-release
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: devops-app
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

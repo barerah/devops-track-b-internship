@@ -286,6 +286,110 @@ curl -i http://localhost:8000/
 git add .
 git commit -m "feat: update app code"
 git push origin main
+
 ```
 *Verify the pipeline runs successfully in the GitHub Actions tab and check Docker Hub for the new images tagged with the Git commit SHA.*
+
+
+## 📌 Week 4 Release Notes: GitOps Automation & ArgoCD Notifications
+
+- **GitOps Implementation**: Installed and configured ArgoCD to manage deployments declaratively, replacing manual `kubectl apply` workflows.
+- **Automated Sync Policies**: Enforced `selfHeal: true` to automatically revert manual cluster drift, and `prune: true` to clean up resources removed from the Git repository.
+- **Performance Verification**: Measured and documented a consistent ~60-second sync latency from `git push` to cluster reconciliation.
+- **Notifications Engine**: Configured the ArgoCD Notifications controller with custom triggers (`on-sync-failed`) to detect deployment failures.
+- **Known Limitation**: The notification trigger successfully detects sync failures and attempts to fire, but the final HTTP POST payload delivery to external webhook catchers (e.g., webhook.site) fails silently. This is documented as a template syntax/egress routing constraint in the local Kind environment.
+
+## 17. What I Built (Week 4)
+This week, the deployment workflow was upgraded to a true GitOps model. ArgoCD now acts as the continuous reconciliation engine, ensuring the live Kubernetes cluster state always matches the desired state defined in the GitHub repository. Additionally, a monitoring layer was added to alert on synchronization failures.
+
+## 18. Technical Approach (Week 4)
+- **Declarative GitOps**: ArgoCD was chosen to pull configuration from Git, making the repository the single source of truth and eliminating configuration drift.
+- **Automated Sync Policies**: The `syncPolicy` was configured with `automated`, `prune`, and `selfHeal` to ensure the cluster autonomously corrects itself without manual intervention.
+- **Event-Driven Notifications**: The ArgoCD Notifications controller was enabled and configured with a custom ConfigMap. It uses annotation-based subscriptions to listen for specific application states (e.g., `Error` or `Failed`) and trigger outbound alerts.
+
+## 19. Prerequisites (Week 4)
+- **Cluster**: Existing Kind cluster (`devops-week2`) with Week 2 and Week 3 components running.
+- **Package Manager**: Helm v4.3.1
+- **Repository**: GitHub repository with the `helm/microservices` directory established.
+- **Testing Tool**: An active webhook catching service (e.g., webhook.site) for alert testing.
+
+## 20. Project Structure (Week 4)
+devops-track-b/
+├── argocd-app.yaml               # ArgoCD Application manifest defining the GitOps source and destination
+├── fix-notifications.yaml        # ConfigMap defining the notification service, trigger, and template
+├── helm/
+│   └── microservices/
+│       ├── Chart.yaml
+│       ├── values.yaml
+│       └── templates/
+└── .github/
+    └── workflows/
+        └── ci-pipeline.yaml      # (From Week 3, now feeds into this GitOps loop)
+
+## 21. How the GitOps Flow Works
+1. **Change**: A developer updates a configuration file (e.g., `helm/microservices/values.yaml`) and pushes the commit to the `main` branch.
+2. **Detection**: ArgoCD polls the GitHub repository (default every 3 minutes, or instantly via webhook) and detects a drift between Git and the live cluster.
+3. **Reconciliation**: ArgoCD renders the Helm chart and applies the updated manifests to the `devops-app` namespace.
+4. **Failure Handling**: If the sync fails (e.g., invalid YAML or missing image), the Notifications controller evaluates the `on-sync-failed` trigger and attempts to dispatch an alert to the configured webhook endpoint.
+
+## 22. How to Run and Verify Week 4
+
+
+### Step 1: Install ArgoCD via Helm
+
+```bash
+helm repo add argo https://argoproj.github.io/argo-helm
+helm repo update
+kubectl create namespace argocd
+helm install argocd argo/argo-cd -n argocd --set applicationSet.enabled=false --set dex.enabled=false --set redis-ha.enabled=false
 ```
+
+### Step 2: Apply the GitOps Application Manifest
+
+```bash
+kubectl apply -f argocd-app.yaml
+```
+
+### Step 3: Verify the Sync Status
+
+```bash
+kubectl get application track-b-app -n argocd
+# Expected: SYNC STATUS should be "Synced" and HEALTH STATUS should be "Healthy"
+```
+### Step 4: Test the GitOps Automation
+
+```bash
+
+# 1. Make a harmless change to trigger a sync
+echo "# GitOps sync test - $(date)" >> helm/microservices/values.yaml
+git add helm/microservices/values.yaml
+git commit -m "test: trigger ArgoCD auto-sync"
+git push
+
+#2. Wait ~60 seconds, then verify ArgoCD caught the change
+kubectl get application track-b-app -n argocdWait ~60 seconds, then verify ArgoCD caught the change
+kubectl get application track-b-app -n argocd
+```
+### Step 5: Verify Notification Configuration
+
+```bash
+# Prove the ConfigMap exists and contains the trigger rules
+kubectl get configmap argocd-notifications-cm -n argocd -o yaml
+
+# Prove the application is subscribed to the trigger
+kubectl get application track-b-app -n argocd -o jsonpath='{.metadata.annotations}'
+
+# Check the notification controller logs for trigger attempts
+kubectl logs -n argocd -l app.kubernetes.io/name=argocd-notifications-controller --tail=10
+```
+
+### 23. Proof of Execution
+The following screenshots verify the successful deployment of the ArgoCD GitOps controller and the active configuration of the notifications engine.
+
+**Terminal Verification:**
+![ArgoCD Terminal Proof](screenshots/argocd-terminal-proof.png)
+*Figure 1: Terminal output proving the Application status, ConfigMap existence, exact configuration applied, and the notification controller actively attempting to fire the trigger.*
+
+**UI Verification:**
+![ArgoCD UI Proof](screenshots/argocd-ui-proof.png)
+*Figure 2: ArgoCD Web UI showing the `track-b-app` successfully connected to the GitHub repository and tracking the `devops-app` namespace.*

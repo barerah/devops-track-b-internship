@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-notifications-cm
+  namespace: argocd
+data:
+  service.webhook.webhook-site: |
+    url: https://webhook.site/6f5a2015-6a4a-4a98-bea9-c38450143958
+    headers:
+      - name: Content-Type
+        value: application/json
+  trigger.on-sync-failed: |
+    - when: app.status.operationState.phase in ['Error', 'Failed']
+      send: [app-sync-failed]
+  template.app-sync-failed: |
+    webhook:
+      webhook-site: |
+        {
+          "text": "ALERT: ArgoCD sync failed for {{.app.metadata.name}}!"
+        }

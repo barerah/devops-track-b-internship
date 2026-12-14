@@ -1,0 +1,37 @@
+applicationSet:
+  enabled: false
+dex:
+  enabled: false
+redis-ha:
+  enabled: false
+redis:
+  resources:
+    requests:
+      memory: 64Mi
+    limits:
+      memory: 128Mi
+server:
+  resources:
+    requests:
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+repoServer:
+  resources:
+    requests:
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+applicationController:
+  resources:
+    requests:
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+notifications:
+  enabled: true
+  resources:
+    requests:
+      memory: 64Mi
+    limits:
+      memory: 128Mi
