@@ -1,9 +1,10 @@
 import os
 from flask import Flask, jsonify
+from prometheus_flask_exporter import PrometheusMetrics
 
 app = Flask(__name__)
+metrics = PrometheusMetrics(app)
 
-# Logic: Look for an environment variable. If it doesn't exist, use a default fallback.
 SERVICE_NAME = os.environ.get('SERVICE_NAME', 'backend')
 SERVICE_VERSION = os.environ.get('SERVICE_VERSION', '1.0.0')
 
