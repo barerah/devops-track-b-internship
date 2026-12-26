@@ -314,6 +314,7 @@ This week, the deployment workflow was upgraded to a true GitOps model. ArgoCD n
 - **Testing Tool**: An active webhook catching service (e.g., webhook.site) for alert testing.
 
 ## 20. Project Structure (Week 4)
+```text
 devops-track-b/
 ├── argocd-app.yaml               # ArgoCD Application manifest defining the GitOps source and destination
 ├── fix-notifications.yaml        # ConfigMap defining the notification service, trigger, and template
@@ -325,7 +326,7 @@ devops-track-b/
 └── .github/
     └── workflows/
         └── ci-pipeline.yaml      # (From Week 3, now feeds into this GitOps loop)
-
+```
 ## 21. How the GitOps Flow Works
 1. **Change**: A developer updates a configuration file (e.g., `helm/microservices/values.yaml`) and pushes the commit to the `main` branch.
 2. **Detection**: ArgoCD polls the GitHub repository (default every 3 minutes, or instantly via webhook) and detects a drift between Git and the live cluster.
@@ -404,3 +405,123 @@ The Week 3 CI pipeline now closes the GitOps loop. After building and pushing th
 
 **Production note:** the tag update uses a literal `sed` match for demonstration. A production pipeline would use `yq` or Argo CD Image Updater to update the tag dynamically on every run.
 
+# DevOps Track B - Week 5: Observability, Alerting & Runbooks
+
+📌 Week 5 Release Notes
+*   **Observability Stack:** Deployed Prometheus and Grafana via Helm to collect metrics and visualize the real-time health of the backend microservice.
+*   **Custom Dashboard:** Built a code-defined Grafana dashboard tracking Request Rate, Error Rate, and Latency specifically for the Flask backend app.
+*   **Instrumentation:** Integrated `prometheus-flask-exporter` into the backend application to expose a `/metrics` endpoint, transforming a silent app into an observable one.
+*   **Alerting Pipeline:** Configured Alertmanager with three custom Prometheus rules (`TargetDown`, `HighLatency`, `HighErrorRate`) to detect and route anomalies.
+*   **Runbook:** Authored a comprehensive runbook (`runbook.md`) detailing the severity, meaning, and step-by-step remediation for each alert.
+*   **Known Limitation:** External webhook delivery from Alertmanager to public URLs (e.g., httpbin.org) fails silently due to network isolation in the local Kind/WSL2 environment. The internal routing pipeline (Prometheus → Alertmanager → Receiver) is fully verified via the UI.
+
+## 25. What I Built (Week 5)
+This week, the focus shifted from deployment and security to observability. A full monitoring stack was provisioned to collect, visualize, and alert on the performance of the backend microservice. The application was instrumented to expose its internal metrics, and a runbook was created to guide incident response.
+
+## 26. Technical Approach (Week 5)
+*   **Prometheus & Grafana:** Used the `prometheus-community/prometheus` Helm chart to deploy the stack. Grafana dashboards are provisioned declaratively via a Kubernetes ConfigMap, ensuring the dashboard is version-controlled alongside the code.
+*   **App Instrumentation:** Added the `prometheus-flask-exporter` library to the backend. This lightweight translator automatically counts requests, tracks latency, and logs errors, publishing them to a standard `/metrics` endpoint.
+*   **Alertmanager Routing:** Configured Alertmanager to group alerts and route them to a designated receiver. A dummy webhook (`httpbin.org`) was used to prove the routing mechanism works, with the limitation of local egress documented transparently.
+*   **Runbook-Driven Ops:** Created a runbook that translates technical metrics into human-readable response steps, ensuring that an on-call engineer knows exactly how to triage a `HighLatency` or `TargetDown` event.
+
+## 27. Prerequisites (Week 5)
+*   **Cluster:** Existing Kind cluster (devops-week2) with Week 2, 3, and 4 components running.
+*   **Package Manager:** Helm v4.3.1
+*   **Backend App:** The Week 1 Flask backend service running in the `devops-app` namespace.
+*   **Browser:** Access to `localhost` ports 3000 (Grafana), 9090 (Prometheus), and 9093 (Alertmanager).
+
+## 28. Project Structure (Week 5)
+```text
+devops-track-b/
+├── week5-observability/
+│   ├── README.md                  # This file
+│   ├── runbook.md                 # Incident response procedures
+│   ├── dashboard-configmap.yaml   # Declarative Grafana dashboard
+│   ├── prometheus-values.yaml     # Helm values for Prometheus, Grafana, and Alertmanager
+│   └── screenshots-W5/               # Visual proof of execution
+│       ├── grafana-dashboard.png
+│       ├── prometheus-alerts.png
+│       └── alertmanager-routing.png
+├── services/
+│   └── backend/
+│       ├── app.py                 # Instrumented with prometheus-flask-exporter
+│       └── requirements.txt       # Added prometheus-flask-exporter dependency
+└── helm/
+    └── microservices/
+        └── values.yaml
+```
+## 29. How the Observability Stack Works
+*  **Instrumentation:** The backend app uses prometheus-flask-exporter to track every HTTP request. It exposes these counters on http://<pod-ip>:5000/metrics.
+*  **Scraping:** Prometheus is configured to discover pods in the devops-app namespace. It reads the prometheus.io/scrape: "true" annotation on the backend pod and pulls the metrics every 60 seconds.
+*  **Visualization:** Grafana reads the data from Prometheus. The dashboard queries use rate() functions to calculate the speed of requests (requests per second) and average latency over a 5-minute window.
+*  **Alerting:** Prometheus evaluates the custom rules (e.g., rate(flask_http_request_total{status=~"5.."}[5m]) > 0). If a condition is met, it pushes the alert to Alertmanager, which groups it and attempts to notify the configured webhook receiver.
+
+## 30. How to Run and Verify Week 5
+### Step 1: Install the Observability Stack
+
+```bash
+cd week5-observability
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo update
+helm install prometheus prometheus-community/prometheus -f prometheus-values.yaml -n monitoring --create-namespace
+```
+
+### Step 2: Provision the Custom Dashboard
+
+```bash
+kubectl apply -f dashboard-configmap.yaml
+```
+
+### Step 3: Instrument the Backend Pod
+Add the scraping annotation to the live backend pod so Prometheus can discover it:
+
+```bash
+kubectl annotate pod -n devops-app -l app=backend prometheus.io/scrape="true" prometheus.io/port="5000" --overwrite
+```
+
+### Step 4: Access the Dashboards and Alerts
+Open tunnels to the services:
+
+```bash
+# Grafana
+kubectl port-forward svc/prometheus-grafana 3000:80 -n monitoring
+
+# Prometheus
+kubectl port-forward svc/prometheus-server 9090:80 -n monitoring
+
+# Alertmanager
+kubectl port-forward svc/prometheus-alertmanager 9093:9093 -n monitoring
+```
+
+*   **Grafana**: http://localhost:3000 (User: admin, Password: devops-track-b). Navigate to Dashboards → "Week 5 Observability - Backend App".
+* **Prometheus:** http://localhost:9090. Navigate to the "Alerts" tab to see the custom rules.
+*  **Alertmanager:** http://localhost:9093. Navigate to the "Alerts" tab to see routed alerts.
+
+### Step 5: Simulate Load and Trigger Alerts
+To generate data for the dashboard, send continuous traffic to the backend:
+
+
+```bash
+for i in $(seq 1 240); do curl -s http://localhost:5000/info > /dev/null; sleep 0.5; done &
+```
+*Note: The HighLatency alert uses an artificially low threshold (> 0.00001s) for demonstration purposes to guarantee it fires immediately under load.*
+
+## 31. Proof of Execution
+The following screenshots verify the successful deployment of the observability stack and the active monitoring of the backend microservice.
+
+**Grafana Dashboard:**
+![Grafana Dashboard](screenshots-W5/grafana-dashboard.png)
+*Figure 1: Grafana dashboard visualizing real-time metrics from the instrumented Flask backend (Request Rate: 0.533, Error Rate: 0, Latency: 0.000256).*
+
+**Prometheus Alerts:**
+![Prometheus Alerts](screenshots-W5/prometheus-alerts.png)
+*Figure 2: Prometheus evaluating the custom alert rules and triggering the HighLatency alert.*
+
+**Alertmanager Routing:**
+![Alertmanager Routing](screenshots-W5/alertmanager-routing.png)
+*Figure 3: Alertmanager successfully receiving the alert from Prometheus and routing it to the configured receiver.*
+
+##32. Honest Limitations (Local Kind Environment)
+*  **Webhook Delivery:** The Alertmanager notification channel is configured to send alerts to a public webhook (httpbin.org). In a local Kind cluster running on WSL2, outbound network requests to public URLs often fail silently or hang due to network isolation.
+*  **Proof of Work:** While external delivery may fail, the Alertmanager UI successfully receives and groups the alerts from Prometheus, proving the internal alerting pipeline (Prometheus → Alertmanager → Routing) is fully functional.
+*  **Dashboard Scope:** The dashboard currently visualizes metrics from the backend Flask app. The frontend app and the Kong API Gateway are not yet instrumented with Prometheus exporters; wiring them into this same dashboard is the next logical step.

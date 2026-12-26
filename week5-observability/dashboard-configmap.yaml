@@ -1,0 +1,36 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: week5-custom-dashboard
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  week5-dashboard.json: |-
+    {
+      "title": "Week 5 Observability - Backend App",
+      "panels": [
+        {
+          "id": 1,
+          "title": "Request Rate",
+          "type": "stat",
+          "gridPos": {"h": 6, "w": 8, "x": 0, "y": 0},
+          "targets": [{"expr": "sum(rate(flask_http_request_total[5m]))"}]
+        },
+        {
+          "id": 2,
+          "title": "Error Rate",
+          "type": "stat",
+          "gridPos": {"h": 6, "w": 8, "x": 8, "y": 0},
+          "fieldConfig": {"defaults": {"noValue": "0"}},
+          "targets": [{"expr": "sum(rate(flask_http_request_total{status=~\"5..\"}[5m]))"}]
+        },
+        {
+          "id": 3,
+          "title": "Latency (s)",
+          "type": "stat",
+          "gridPos": {"h": 6, "w": 8, "x": 16, "y": 0},
+          "targets": [{"expr": "sum(rate(flask_http_request_duration_seconds_sum[5m])) / sum(rate(flask_http_request_duration_seconds_count[5m]))"}]
+        }
+      ]
+    }
