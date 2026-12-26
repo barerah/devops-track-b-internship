@@ -2,7 +2,7 @@ frontend:
   name: frontend
   image:
     repository: barerah/frontend-service
-    tag: "dd5c8d1ebf58c6d308344b3cd9cab70f81428aab"
+    tag: "457da54eb5975c44618da01d5f46a9bb55731bba"
     pullPolicy: IfNotPresent
   port: 8080
   targetPort: 8080
@@ -11,7 +11,7 @@ backend:
   name: backend
   image:
     repository: barerah/backend-service
-    tag: "dd5c8d1ebf58c6d308344b3cd9cab70f81428aab"
+    tag: "457da54eb5975c44618da01d5f46a9bb55731bba"
     pullPolicy: IfNotPresent
   port: 5000
   targetPort: 5000
