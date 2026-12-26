@@ -405,9 +405,7 @@ The Week 3 CI pipeline now closes the GitOps loop. After building and pushing th
 
 **Production note:** the tag update uses a literal `sed` match for demonstration. A production pipeline would use `yq` or Argo CD Image Updater to update the tag dynamically on every run.
 
-# DevOps Track B - Week 5: Observability, Alerting & Runbooks
-
-📌 Week 5 Release Notes
+## 📌 Week 5: Observability, Alerting & Runbooks Release Notes
 *   **Observability Stack:** Deployed Prometheus and Grafana via Helm to collect metrics and visualize the real-time health of the backend microservice.
 *   **Custom Dashboard:** Built a code-defined Grafana dashboard tracking Request Rate, Error Rate, and Latency specifically for the Flask backend app.
 *   **Instrumentation:** Integrated `prometheus-flask-exporter` into the backend application to expose a `/metrics` endpoint, transforming a silent app into an observable one.
@@ -510,15 +508,15 @@ for i in $(seq 1 240); do curl -s http://localhost:5000/info > /dev/null; sleep 
 The following screenshots verify the successful deployment of the observability stack and the active monitoring of the backend microservice.
 
 **Grafana Dashboard:**
-![Grafana Dashboard](screenshots-W5/grafana-dashboard.png)
+![grafana-dashboard](screenshots-W5/grafana-dashboard.png)
 *Figure 1: Grafana dashboard visualizing real-time metrics from the instrumented Flask backend (Request Rate: 0.533, Error Rate: 0, Latency: 0.000256).*
 
 **Prometheus Alerts:**
-![Prometheus Alerts](screenshots-W5/prometheus-alerts.png)
+![prometheus-alerts](screenshots-W5/prometheus-alerts.png)
 *Figure 2: Prometheus evaluating the custom alert rules and triggering the HighLatency alert.*
 
 **Alertmanager Routing:**
-![Alertmanager Routing](screenshots-W5/alertmanager-routing.png)
+![alertmanager-routing](screenshots-W5/alertmanager-routing.png)
 *Figure 3: Alertmanager successfully receiving the alert from Prometheus and routing it to the configured receiver.*
 
 ##32. Honest Limitations (Local Kind Environment)
