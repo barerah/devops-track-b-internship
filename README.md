@@ -436,7 +436,7 @@ devops-track-b/
 │   ├── runbook.md                 # Incident response procedures
 │   ├── dashboard-configmap.yaml   # Declarative Grafana dashboard
 │   ├── prometheus-values.yaml     # Helm values for Prometheus, Grafana, and Alertmanager
-│   └── screenshots-W5/               # Visual proof of execution
+│   └── week5-observability/screenshots-W5/               # Visual proof of execution
 │       ├── grafana-dashboard.png
 │       ├── prometheus-alerts.png
 │       └── alertmanager-routing.png
@@ -508,15 +508,15 @@ for i in $(seq 1 240); do curl -s http://localhost:5000/info > /dev/null; sleep 
 The following screenshots verify the successful deployment of the observability stack and the active monitoring of the backend microservice.
 
 **Grafana Dashboard:**
-![grafana-dashboard](~/BK/devops-track-b/week5-observability/screenshots-W5/grafana-dashboard.png)
+![grafana-dashboard](week5-observability/screenshots-W5/grafana-dashboard.png)
 *Figure 1: Grafana dashboard visualizing real-time metrics from the instrumented Flask backend (Request Rate: 0.533, Error Rate: 0, Latency: 0.000256).*
 
 **Prometheus Alerts:**
-![prometheus-alerts](~/BK/devops-track-b/week5-observability/screenshots-W5/prometheus-alerts.png)
+![prometheus-alerts](week5-observability/screenshots-W5/prometheus-alerts.png)
 *Figure 2: Prometheus evaluating the custom alert rules and triggering the HighLatency alert.*
 
 **Alertmanager Routing:**
-![alertmanager-routing](~/BK/devops-track-b/week5-observability/screenshots-W5/alertmanager-routing.png)
+![alertmanager-routing](week5-observability/screenshots-W5/alertmanager-routing.png)
 *Figure 3: Alertmanager successfully receiving the alert from Prometheus and routing it to the configured receiver.*
 
 ##32. Honest Limitations (Local Kind Environment)
